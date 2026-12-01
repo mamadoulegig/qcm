@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>QCM – Capteurs intelligents</title>
+<style>
+:root{--bg1:#0f172a;--bg2:#1e293b;--card:#ffffff10;--line:#ffffff22;--tx:#e8edf7;--mut:#94a3b8;--acc:#6366f1;--acc2:#22d3ee;--ok:#22c55e;--ko:#ef4444;--warn:#f59e0b}
+*{box-sizing:border-box;margin:0}
+body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--tx);min-height:100vh;background:linear-gradient(135deg,var(--bg1),var(--bg2));display:flex;justify-content:center;padding:24px 14px}
+.app{width:100%;max-width:760px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:28px;backdrop-filter:blur(10px);box-shadow:0 20px 50px #0006}
+h1{font-size:1.9rem;background:linear-gradient(90deg,var(--acc2),var(--acc));-webkit-background-clip:text;background-clip:text;color:transparent;margin-bottom:8px}
+p.sub{color:var(--mut);line-height:1.5;margin-bottom:18px}
+.top{display:flex;justify-content:space-between;align-items:center;font-size:.9rem;color:var(--mut);margin-bottom:10px}
+.chip{background:#6366f133;color:#c7d2fe;padding:4px 12px;border-radius:99px;font-size:.78rem}
+.bar{height:8px;background:#ffffff15;border-radius:9px;overflow:hidden;margin-bottom:22px}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--acc2),var(--acc));transition:width .4s}
+.q{font-size:1.12rem;line-height:1.5;margin-bottom:6px;font-weight:600}
+.hint{font-size:.82rem;color:var(--warn);margin-bottom:14px}
+.opt{display:flex;gap:12px;align-items:flex-start;width:100%;text-align:left;color:var(--tx);font:inherit;background:#ffffff0a;border:1.5px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:9px;cursor:pointer;transition:.18s}
+.opt:hover:not(:disabled){border-color:var(--acc);background:#6366f122;transform:translateX(3px)}
+.opt .k{flex:none;width:26px;height:26px;border-radius:8px;border:1.5px solid var(--mut);display:grid;place-items:center;font-size:.8rem;color:var(--mut)}
+.opt.sel{border-color:var(--acc);background:#6366f130}.opt.sel .k{background:var(--acc);border-color:var(--acc);color:#fff}
+.opt.ok{border-color:var(--ok);background:#22c55e22}.opt.ok .k{background:var(--ok);border-color:var(--ok);color:#fff}
+.opt.ko{border-color:var(--ko);background:#ef444422}.opt.ko .k{background:var(--ko);border-color:var(--ko);color:#fff}
+.opt.miss{border-color:var(--ok);border-style:dashed}
+.opt:disabled{cursor:default}
+.fb{margin:14px 0;padding:12px 14px;border-radius:12px;font-size:.92rem}
+.fb.good{background:#22c55e22;color:#86efac}.fb.bad{background:#ef444422;color:#fca5a5}
+.row{display:flex;gap:10px;justify-content:space-between;align-items:center;margin-top:16px;flex-wrap:wrap}
+.btn{border:0;border-radius:12px;padding:12px 24px;font:inherit;font-weight:600;color:#fff;cursor:pointer;background:linear-gradient(90deg,var(--acc),#8b5cf6);transition:.2s}
+.btn:hover:not(:disabled){transform:translateY(-2px);box-shadow:0 8px 20px #6366f155}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.btn.ghost{background:transparent;border:1.5px solid var(--line);color:var(--mut)}
+.score{font-weight:700;color:var(--acc2)}
+label.sw{display:flex;gap:8px;align-items:center;color:var(--mut);margin-bottom:20px;cursor:pointer}
+.res{text-align:center}
+.ring{--p:0;width:170px;height:170px;border-radius:50%;margin:10px auto 18px;display:grid;place-items:center;background:conic-gradient(var(--c,var(--ok)) calc(var(--p)*1%),#ffffff15 0)}
+.ring div{width:134px;height:134px;border-radius:50%;background:var(--bg2);display:grid;place-items:center;font-size:2rem;font-weight:800}
+.ring small{display:block;font-size:.75rem;font-weight:400;color:var(--mut)}
+.stats{display:flex;gap:10px;justify-content:center;margin:14px 0 20px}
+.stats span{background:#ffffff0d;border-radius:12px;padding:10px 16px;font-size:.88rem;color:var(--mut)}.stats b{display:block;font-size:1.3rem;color:var(--tx)}
+.rev{text-align:left;margin-top:22px}.rev h3{margin-bottom:10px;font-size:1rem}
+.ri{background:#ffffff0a;border-left:3px solid var(--ko);border-radius:8px;padding:10px 12px;margin-bottom:8px;font-size:.86rem;line-height:1.45}
+.ri em{color:#86efac;font-style:normal}
+.hide{display:none}
+@media(max-width:520px){.card{padding:20px}}
+</style>
+</head>
+<body>
+<div class="app"><div class="card" id="root"></div></div>
+<script>
+// [énoncé, [propositions], [indices des bonnes réponses]] – plusieurs indices = plusieurs réponses
+const CTN="Une C.T.N. a R₀ = 3 kΩ et α = −0,02 °C⁻¹. ",
+LIA="Liaison à 2 GHz : 2 câbles RF de 5 m (8,26 dB/100 m), antennes paraboles GE = 38,18 dB et GR = 36,9 dB, D = 80 km, sensibilité −78 dBm, puissance d'émission 0,1 W. ",
+LIG="Ligne téléphonique à 1 kHz : R₁ = 14·10⁻³ Ω/m, L₁ = 6,2·10⁻⁶ H/m, G₁ = 7,6·10⁻⁹ S/m, C₁ = 11,6·10⁻¹² F/m. ",
+JAU="Jauge : R₀ = 100 Ω, L₀ = 100 mm, allongée à 110 mm, sa résistance vaut 110 Ω. ",
+VF=["Vrai","Faux"],ID="Même sortie pour la même entrée";
+const Q=[
+["Un capteur intelligent inclut forcément :",["Un ou plusieurs capteurs","Un ou plusieurs actionneurs","Le calculateur central","Une interface de communication bi-directionnelle"],[0,3]],
+["Fonctionnalité d'un capteur intelligent :",["Remplacement des données manquantes","Configuration à distance","Auto-réparation en cas de circuit grillé"],[1]],
+["Structure minimale d'un capteur intelligent :",["Microprocesseur","CAN","CNA","Mémoire ROM et RAM"],[0,1]],
+["Avantages des liaisons point à point par rapport à un réseau local :",["Simple à mettre en œuvre","Fort débit","Mini réseau possible","Très grand nombre de capteurs"],[0,1]],
+["Qu'est-ce que la précision d'un capteur ?",["Coefficient directeur de la fonction de transfert","Fonction de transfert en forme de droite","Écart maximal entre sortie mesurée et valeur idéale",ID],[2]],
+["Qu'est-ce que la fidélité d'un capteur ?",["Fonction de transfert en forme de droite",ID,"Aucune de ces propositions","Variation de température ⇒ variation de résistance"],[1]],
+["Qu'est-ce que la sensibilité d'un capteur ?",["Coefficient directeur de la fonction de transfert","Écart maximal avec la valeur idéale","Déformation ⇒ variation de résistance","Convertir une grandeur physique en grandeur électrique"],[0]],
+["Quelle association capteur : grandeur est fausse ?",["odomètre : vitesse","accéléromètre : accélération","jauge de contrainte : force","anémomètre : distance","C.T.N. : température","L.D.R. : lumière"],[3]],
+["Quel capteur mesure une force ?",["Jauge de contrainte","Détecteur inductif","Interrupteur à lames souples (I.L.S.)","Thermistance"],[0]],
+["Quel capteur mesure une vitesse ?",["Odomètre","Détecteur inductif","Jauge de contrainte","Thermistance"],[0]],
+["Quel capteur mesure une température ?",["Détecteur inductif","Accéléromètre","Thermistance","Aucune de ces propositions"],[2]],
+["Quel capteur détecte la proximité d'un objet magnétique ?",["Photorésistance (LDR)","Interrupteur à lames souples (I.L.S.)","Détecteur inductif","Thermistance"],[1]],
+["Effet physique utilisé pour un capteur de température :",["Effet photovoltaïque","Effet Hall","Effet thermoélectrique","Effet photo-électrique"],[2]],
+["Effet physique utilisé pour un capteur de force :",["Effet piézoélectrique","Effet Hall","Effet thermoélectrique","Aucune de ces propositions"],[0]],
+["Sous l'effet de la pression, le cristal piézoélectrique fait apparaître :",["Des charges électriques","Une variation de capacité","Des forces de pression","Un courant induit"],[0]],
+["Anémomètre à 4 impulsions par tour, 20 tours/s : fréquence du signal ?",["5 Hz","10 Hz","20 Hz","40 Hz","Aucune de ces propositions"],[4]],
+["Capteur de position 4–20 mA, plage 0–80 mm. Position pour 10 mA ?",["10 mm","30 mm","40 mm"],[1]],
+["LDR en série avec R = 100 kΩ sous +15 V, Uout aux bornes de la LDR. Du nuageux au ensoleillé :",["La tension augmente","La tension diminue","Elle reste constante"],[1]],
+["Les sondes à résistance reposent sur :",["Variation de pression sur l'effet de température","Variation de température sur l'effet de pression","Variation de résistance sur l'effet de température","Aucune de ces propositions"],[2]],
+["Un thermomètre à dilatation de liquide mesure :",["Température","Masse","Pression","Volume"],[0]],
+["Quel élément n'est pas une sonde de température ?",["Thermocouple","Inductance","Résistance métallique","Thermistance"],[1]],
+["Méthode non associée à la mesure de la f.é.m. d'un thermocouple :",["Mesure directe au millivoltmètre","Galvanométrique","Pont de Wheatstone","Potentiométrique"],[2]],
+["Résistance métallique (R) vs thermocouple (TC), propositions vraies :",["R est la mieux adaptée aux mesures différentielles","TC monte plus haut en température","TC est linéaire et R ne l'est pas","R est la plus sensible"],[1,3]],
+["Pt100 : 100 Ω à 0 °C, +0,385 Ω/°C. Résistance à 100 °C ?",["0 Ω","138,5 Ω","38,5 Ω"],[1]],
+["La résistance d'une thermistance C.T.P. augmente quand :",["La température diminue","La température augmente"],[1]],
+["Affirmations vraies sur les C.T.N. :",["T < 0 °C ⇒ R > R₀","α est forcément négatif","T > 0 °C ⇒ R > R₀","α d'une C.T.P. se mesure en °C"],[0,1]],
+["Affirmations vraies sur les C.T.P. :",["T = 0 °C ⇒ R = R₀","T < 0 °C ⇒ R > R₀","α se mesure en °C⁻¹","α se mesure en °C"],[0,2]],
+["Proposition vraie sur les thermistances :",["Très sensible mais non linéaire","Peu sensible mais grande étendue de mesure","Linéaire avec auto-échauffement"],[0]],
+[CTN+"Valeur de R à 18 °C ?",["1,2 kΩ","1,56 kΩ","1,92 kΩ","2,4 kΩ","2,7 kΩ","3,6 kΩ"],[2]],
+[CTN+"À quelle température R vaut-elle 3,3 kΩ ?",["−20 °C","−10 °C","−5 °C","5 °C","10 °C","24 °C"],[2]],
+[CTN+"Cochez le couple (T, R) correct :",["T = 24 °C","R = 3,8 kΩ","T = −5 °C","R = 4,1 kΩ","T = 10 °C","R = 3,3 kΩ"],[2,5]],
+["LM335 : 2,73 V à 0 °C, +10 mV/°C. Température pour 2,93 V ?",["200 °C","2 °C","293 °C","20 °C"],[3]],
+["Qu'est-ce qu'une jauge de contrainte ?",["Écart maximal avec la valeur idéale","Capteur dont la déformation ⇒ variation de résistance","Capteur dont la température ⇒ variation de résistance","Aucune de ces propositions"],[1]],
+["Au repos, la longueur totale d'une jauge (R₀, L₀) est :",["Inférieure à L₀","Égale à L₀","Supérieure à L₀"],[1]],
+["Facteur de jauge K :",["(ΔL·L₀)/(ΔR·R₀)","(ΔL·R₀)/(ΔR·L₀)","(ΔR·L₀)/(ΔL·R₀)","(ΔR·R₀)/(ΔL·L₀)","Aucune de ces propositions"],[2]],
+["Relations vraies sur les jauges :",["K n'a pas d'unité","ΔR se mesure en ohm","K = (ΔR/R₀)/(ΔL/L₀)","ΔL se mesure en mètre","ΔR = K·L₀/(R₀/ΔL)","Compressée ⇒ ΔL < 0 et L < L₀"],[0,1,2,3,5]],
+[JAU+"Allongement absolu ?",["0,1 mm","1 mm","10 mm","10 %"],[2]],
+[JAU+"Augmentation absolue de la résistance ?",["0,1 Ω","1 Ω","10 Ω","10 %"],[2]],
+["Unité officielle de pression dérivée du SI :",["Mètre","N/m²","Pascal","Kilogramme","Watt"],[2]],
+["5 bars équivalent à :",["50 Pa","500 Pa","50 000 Pa","500 000 Pa"],[3]],
+["5 mbar équivalent à :",["5148 Pa","5000 Pa","500 Pa","9,81 Pa"],[2]],
+["La pression sur un élément de surface est égale :",["Au quotient de la composante normale par la surface","Au quotient de la composante tangentielle par la surface"],[0]],
+["La pression à l'intérieur d'un réservoir :",["Dépend du fluide, du volume et de la température","Ne dépend que du volume","Ne dépend que de la nature du fluide","Est indépendante de la nature du fluide"],[0]],
+["À petite échelle, la tension de surface est prépondérante par rapport au poids.",VF,[0]],
+["Aux échelles microscopiques, la tension superficielle varie en L³ et le poids en L¹.",VF,[1]],
+["Ordre de grandeur du libre parcours moyen d'un gaz à pression ambiante :",["100 nm","1 micron","1 nm","0,1 nm","10 microns"],[0]],
+["On peut déplacer des cellules humaines dans un microcanal de 10 µm sans risque de bouchage.",VF,[1]],
+["Re = ρVL/η. Eau dans un tuyau de 10 cm à 1 m/s : Re ≈ ?",["10⁵","10³","10","1"],[0]],
+["Eau dans un microcanal 100 µm × 100 µm à 10 mm/s : Re ≈ ?",["1","100","10⁴","10⁻³"],[0]],
+["Vitesse pour atteindre la transition entre régimes (Re ≈ 2000) dans ce microcanal :",["20 m/s","2 m/s","0,2 m/s","200 m/s"],[0]],
+["Une onde transverse électromagnétique :",["E et B dirigés dans la direction de propagation","E et B sans composante dans la direction de propagation","Ni l'un ni l'autre"],[1]],
+["Quelles équations font partie des équations de Maxwell ?",["Maxwell–Ampère","Maxwell–Bloch","Maxwell–Heisenberg","Maxwell–Gauss"],[0,3]],
+["Dispositifs d'adaptation d'impédance en hyperfréquences :",["Ligne quart d'onde","Stub","Transformateur","Circulateur","Coupleur"],[0,1,2]],
+["Sur l'abaque de Smith, le point d'admittance 0 S est :",["À gauche","À droite","En dehors du diagramme","Au centre"],[1]],
+["Outil dédié à la mesure du rayonnement d'une antenne :",["Oscilloscope","Four à micro-ondes","Analyseur de communications numériques","Chambre anéchoïde"],[3]],
+["Antennes à gain et directivité élevés :",["Antennes de tags RFID","Dipôles λ/2","Yagi-Uda","Paraboles"],[2,3]],
+["Un signal Wifi peut être à :",["1,8 GHz","2,41 GHz","433 MHz","5 GHz","2,42 GHz"],[1,3,4]],
+["Paramètres dont dépend une liaison radioélectrique :",["Puissance d'émission","Obstacles","Couleur du récepteur","Gain de l'antenne d'émission","Distance entre les antennes"],[0,1,3,4]],
+["Seuil que la puissance reçue doit dépasser pour établir la liaison :",["Niveau de sensibilité","Niveau de bruit","Niveau de spécificité","Niveau de De Fries"],[0]],
+[LIA+"Puissance reçue ?",["−78 dBm","−42,26 dBm","−28,54 dBm","−48,54 dBm","−53,89 dBm","−74,49 dBm"],[1]],
+[LIA+"Distance maximale de la liaison ?",["25,6 km","5,2 km","121,1 km","4893,4 km","40,2 m"],[3]],
+[LIA+"Distance maximale après rotation de l'antenne d'émission de la moitié de son ouverture angulaire ?",["3,7 km","18,6 km","37,2 m","85,9 km","3464,2 km"],[4]],
+[LIG+"Constante de propagation ?",["8,641·10⁻⁶ + 3,785·10⁻⁵ j","12,26·10⁻⁶ + 5,37·10⁻⁵ j","8,641·10⁻⁵ + 3,785·10⁻⁶ j","6,129·10⁻⁶ + 2,685·10⁻⁵ j"],[1]],
+[LIG+"Impédance caractéristique ?",["989,5 e^(j·5,45)","751,6 e^(−j·0,12)","654,2 e^(−j·0,54)","823,2 e^(−j·5,45)"],[1]],
+[LIG+"Longueur d'onde guidée ?",["125 km","102 km","117 km","8 km"],[2]]
+];
+const CAT=[[0,"Capteurs intelligents"],[4,"Capteurs usuels"],[18,"Température"],[32,"Jauges & pression"],[43,"Microfluidique"],[50,"Hyperfréquences"],[62,"Lignes"]];
+const cat=i=>[...CAT].reverse().find(c=>i>=c[0])[1];
+const $=document.getElementById("root"),L="ABCDEFGHIJ";
+let list,i,score,sel,done,wrong;
+
+function start(){
+  $.innerHTML=`<h1>QCM – Capteurs intelligents</h1>
+  <p class="sub">${Q.length} questions : capteurs, température, jauges, microfluidique, hyperfréquences, lignes. Certaines questions ont plusieurs bonnes réponses (1 point seulement si tout est exact).</p>
+  <label class="sw"><input type="checkbox" id="shuf" checked> Mélanger les questions</label>
+  <button class="btn" onclick="run()">Commencer</button>`;
+}
+function run(){
+  const sh=document.getElementById("shuf").checked;
+  list=Q.map((q,k)=>({q,k}));
+  if(sh)for(let a=list.length-1;a>0;a--){const b=Math.random()*(a+1)|0;[list[a],list[b]]=[list[b],list[a]];}
+  i=0;score=0;wrong=[];show();
+}
+function show(){
+  const {q,k}=list[i],multi=q[2].length>1;sel=new Set();done=false;
+  $.innerHTML=`<div class="top"><span class="chip">${cat(k)}</span><span>Question ${i+1}/${list.length} · Score <span class="score" id="sc">${score}</span></span></div>
+  <div class="bar"><i style="width:${i/list.length*100}%"></i></div>
+  <div class="q">${q[0]}</div>
+  <div class="hint">${multi?"Plusieurs réponses possibles":"Une seule réponse"}</div>
+  <div id="opts">${q[1].map((o,n)=>`<button class="opt" data-n="${n}"><span class="k">${L[n]}</span><span>${o}</span></button>`).join("")}</div>
+  <div id="fb"></div>
+  <div class="row"><button class="btn ghost" onclick="start()">Quitter</button><button class="btn" id="go" disabled>Valider</button></div>`;
+  document.querySelectorAll(".opt").forEach(b=>b.onclick=()=>pick(+b.dataset.n,multi));
+  document.getElementById("go").onclick=validate;
+}
+function pick(n,multi){
+  if(done)return;
+  if(!multi)sel.clear();
+  sel.has(n)?sel.delete(n):sel.add(n);
+  document.querySelectorAll(".opt").forEach((b,x)=>b.classList.toggle("sel",sel.has(x)));
+  document.getElementById("go").disabled=!sel.size;
+}
+function validate(){
+  const {q}=list[i],right=q[2];
+  const good=sel.size===right.length&&right.every(r=>sel.has(r));
+  done=true;
+  document.querySelectorAll(".opt").forEach((b,x)=>{
+    b.disabled=true;b.classList.remove("sel");
+    if(right.includes(x))b.classList.add(sel.has(x)?"ok":"miss");
+    else if(sel.has(x))b.classList.add("ko");
+  });
+  if(good)score++;else wrong.push(list[i]);
+  document.getElementById("sc").textContent=score;
+  document.getElementById("fb").innerHTML=good
+    ?`<div class="fb good">✔ Bonne réponse !</div>`
+    :`<div class="fb bad">✘ Réponse incorrecte. Bonne réponse : ${right.map(r=>L[r]).join(", ")}</div>`;
+  const g=document.getElementById("go");g.disabled=false;
+  g.textContent=i+1<list.length?"Question suivante →":"Voir mon score";
+  g.onclick=()=>{i++;i<list.length?show():end();};
+}
+function end(){
+  const n=list.length,p=Math.round(score/n*100),c=p>=70?"var(--ok)":p>=50?"var(--warn)":"var(--ko)";
+  const msg=p>=85?"Excellent ! 🎉":p>=70?"Très bien 👍":p>=50?"Pas mal, continue à réviser 📚":"À retravailler, courage 💪";
+  $.innerHTML=`<div class="res"><h1>Résultat</h1>
+  <div class="ring" style="--p:${p};--c:${c}"><div>${score}/${n}<small>${p} %</small></div></div>
+  <p class="sub">${msg}</p>
+  <div class="stats"><span><b>${score}</b>correctes</span><span><b>${n-score}</b>fausses</span></div>
+  <div class="row" style="justify-content:center"><button class="btn" onclick="run2()">Rejouer</button><button class="btn ghost" onclick="start()">Accueil</button></div></div>
+  ${wrong.length?`<div class="rev"><h3>À revoir (${wrong.length})</h3>${wrong.map(w=>`<div class="ri">${w.q[0]}<br><em>→ ${w.q[2].map(r=>w.q[1][r]).join(" ; ")}</em></div>`).join("")}</div>`:""}`;
+}
+function run2(){start();document.getElementById("shuf").checked=true;run();}
+start();
+</script>
+</body>
+</html>
